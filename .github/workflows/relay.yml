@@ -1,0 +1,32 @@
+name: Relay edition from Drive
+on:
+  schedule:
+    # 5:50, 6:20, 7:00, 8:00 and 10:00 am IST (GitHub may start these a little late)
+    - cron: "20 0 * * *"
+    - cron: "50 0 * * *"
+    - cron: "30 1 * * *"
+    - cron: "30 2 * * *"
+    - cron: "30 4 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: relay
+  cancel-in-progress: false
+jobs:
+  relay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python tools/relay.py
+      - name: Commit if changed
+        run: |
+          git config user.name "Mag-e relay"
+          git config user.email "mag-e-relay@users.noreply.github.com"
+          git add -A editions index.json
+          if git diff --cached --quiet; then echo "Nothing new"; exit 0; fi
+          git commit -m "Edition $(python -c 'import json;print(json.load(open("index.json"))["latest"])') (relay)"
+          git pull --rebase origin main && git push origin main
